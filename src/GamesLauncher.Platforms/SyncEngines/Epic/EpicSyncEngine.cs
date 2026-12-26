@@ -22,7 +22,10 @@ namespace GamesLauncher.Platforms.SyncEngines.Epic
 
         public async Task SynchronizeGames()
         {
-            var epicGames = await GetEpicGamesFromMetadata();
+            // Both launchers use the same launch URI, so only the source of installed games differs
+            var epicGames = (await EpicV2GamesReader.GetGames())
+                .Concat(await GetEpicGamesFromMetadata())
+                .DistinctBy(x => (x.CatalogNamespace, x.CatalogItemId, x.AppName));
 
             var syncedGames = new List<Game>();
 
