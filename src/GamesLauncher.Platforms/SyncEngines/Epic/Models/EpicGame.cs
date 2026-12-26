@@ -48,5 +48,39 @@ namespace GamesLauncher.Platforms.SyncEngines.Epic.Models
                 LaunchExecutable = launchExecutable,
             };
         }
+
+        internal static EpicGame? CreateFromV2(JObject installation, JObject? catalogItem)
+        {
+            var catalogNamespace = installation.Value<string?>("namespace");
+            var catalogItemId = installation.Value<string?>("itemId");
+            var appName = installation.Value<string?>("artifactId");
+            var installLocation = installation.Value<string?>("dir");
+
+            if (catalogNamespace == null || catalogItemId == null || appName == null || installLocation == null)
+                return null;
+
+            if (installation.Value<bool?>("complete") != true)
+                return null;
+
+            // Addon/DLC points at the base game
+            var mainGameItemId = (catalogItem?["mainGameItem"] as JObject)?.Value<string?>("id");
+            if (!string.IsNullOrEmpty(mainGameItemId) && mainGameItemId != catalogItemId)
+                return null;
+
+            if (Directory.Exists(installLocation) == false)
+                return null;
+
+            return new EpicGame
+            {
+                // The catalog is only a cache, so fall back to the folder name when it lacks the game
+                // shortcut: hidden and last played games are matched by title, so they are not recognized under the fallback name; goes away once they are matched by a unique id
+                DisplayName = catalogItem?.Value<string?>("title") ?? Path.GetFileName(Path.TrimEndingDirectorySeparator(installLocation)),
+                CatalogNamespace = catalogNamespace,
+                CatalogItemId = catalogItemId,
+                AppName = appName,
+                InstallLocation = installLocation,
+                LaunchExecutable = installation.Value<string?>("launchExecutable"),
+            };
+        }
     }
 }
